@@ -2,7 +2,7 @@
 
 Prototipo funcional del Sistema de Información Estudiantil (SIE): expediente del alumno desde el ingreso hasta prácticas profesionales y servicio social.
 
-**Demo:** https://montongo.github.io/sistema-latino/
+**Demo:** https://isc-latino.github.io/SIE-Expediente-UL/
 
 ## Qué incluye
 
