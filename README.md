@@ -6,13 +6,13 @@ Prototipo funcional del Sistema de Información Estudiantil (SIE): expediente de
 
 ## Qué incluye
 
-- **Directivo:** lista de alumnos con búsqueda, filtros y alertas; alta y baja de alumnos; expediente editable en tres pestañas (información personal, ingreso y desarrollo académico); atención de solicitudes de cambio.
-- **Alumno:** consulta parcial de su expediente (sin salud, datos económicos ni familiares) y envío de solicitudes de corrección.
+- **Solo directivos:** los alumnos no tienen acceso a los perfiles.
+- Lista de alumnos con búsqueda, filtros y alertas; alta y baja de alumnos; expediente editable en tres pestañas (información personal, ingreso y desarrollo académico).
 - Cálculo automático de promedio, materias en riesgo (promedio parcial < 7) y reprobadas (promedio final < 6). Umbrales por confirmar.
 
 ## Limitaciones del MVP
 
-- El selector "Ver como" sustituye al inicio de sesión: no hay permisos reales.
+- No hay inicio de sesión: cualquiera con el link entra como directivo.
 - Los datos se guardan solo en el navegador de quien lo usa (`localStorage`). Cada persona ve sus propios cambios.
 - Los alumnos cargados son ficticios.
 

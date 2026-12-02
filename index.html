@@ -111,11 +111,11 @@ tr:last-child td{border-bottom:0}
     </div>
     <nav class="seg" id="nav" aria-label="Secciones"></nav>
   </div>
-  <div class="role">
-    <span class="av" id="roleAv" aria-hidden="true">DI</span>
+  <div class="role" style="padding-right:16px">
+    <span class="av" aria-hidden="true">DI</span>
     <div style="display:flex;flex-direction:column">
-      <label for="roleSel">Ver como</label>
-      <select id="roleSel"></select>
+      <b style="font-size:13px">Directivo</b>
+      <span style="font-size:12px;font-weight:600;color:var(--muted)">Acceso exclusivo para directivos</span>
     </div>
   </div>
 </header>
@@ -181,7 +181,6 @@ function alertas(a){
   if(sal&&!/^ninguna?$/i.test(sal.trim())) out.push(['c-red','Salud','salud']);
   const ap=getPath(a,'economico.apoyo');
   if(ap==='En revisión') out.push(['c-amber','Apoyo económico en revisión','eco']);
-  if(S.sol.some(s=>s.alumnoId===a.id&&s.estado==='pendiente')) out.push(['c-blue','Solicitud de cambio','sol']);
   return out;
 }
 const fmt=n=>n==null?'—':n.toFixed(1);
@@ -189,18 +188,7 @@ const nivelPct={'Bajo':30,'Medio':60,'Alto':90,'Básico':33,'Intermedio':66,'Ava
 
 /* ---------- Encabezado ---------- */
 function renderHeader(){
-  const nav=document.getElementById('nav');
-  if(S.role==='dir'){
-    const pend=S.sol.filter(s=>s.estado==='pendiente').length;
-    nav.hidden=false;
-    nav.innerHTML=`<button type="button" data-act="nav" data-v="lista" ${S.view!=='sol'?'aria-current="page"':''}>Alumnos</button><button type="button" data-act="nav" data-v="sol" ${S.view==='sol'?'aria-current="page"':''}>Solicitudes${pend?' ('+pend+')':''}</button>`;
-  } else nav.hidden=true;
-  const sel=document.getElementById('roleSel');
-  const opts=['<option value="dir">Directivo</option>'].concat(S.alumnos.map(a=>`<option value="al:${esc(a.id)}">Alumno · ${esc(a.nombre)}</option>`));
-  sel.innerHTML=opts.join('');
-  sel.value=S.role==='dir'?'dir':'al:'+S.sel;
-  const me=S.role==='dir'?null:S.alumnos.find(a=>a.id===S.sel);
-  document.getElementById('roleAv').textContent=S.role==='dir'?'DI':ini(me&&me.nombre);
+  document.getElementById('nav').innerHTML=`<button type="button" data-act="nav" data-v="lista" aria-current="page">Alumnos</button>`;
 }
 
 /* ---------- Vistas ---------- */
@@ -208,8 +196,6 @@ function render(){
   renderHeader();
   if(S.error){app.innerHTML=`<div class="card empty"><b>No se pudo abrir la base de datos</b>${esc(S.error)}</div>`;return}
   if(!S.ready){return}
-  if(S.role==='al'){app.innerHTML=vistaAlumno();return}
-  if(S.view==='sol'){app.innerHTML=vistaSolicitudes();return}
   if(S.view==='exp'&&S.alumnos.some(a=>a.id===S.sel)){app.innerHTML=vistaExpediente();return}
   S.view='lista';app.innerHTML=vistaLista();renderTabla();
 }
@@ -218,7 +204,7 @@ function vistaLista(){
   const A=S.alumnos;
   const enRiesgo=A.filter(a=>resumen(a).riesgo+resumen(a).rep>0).length;
   const diag=A.filter(a=>!ingresoCompleto(a)).length;
-  const pend=S.sol.filter(s=>s.estado==='pendiente').length;
+  const practicas=A.filter(a=>momento(a)===3).length;
   const carreras=[...new Set(A.map(a=>a.carrera).filter(Boolean))].sort();
   return `
   <div class="row"><div><h1>Alumnos</h1><p class="sub">Expedientes de los alumnos, desde el ingreso hasta prácticas y servicio social.</p></div>
@@ -227,13 +213,13 @@ function vistaLista(){
     <div class="card kpi"><div class="l">Alumnos registrados</div><div class="n">${A.length}</div></div>
     <div class="card kpi"><div class="l">Con materias en riesgo o reprobadas</div><div class="n" style="color:var(--amber)">${enRiesgo}</div></div>
     <div class="card kpi"><div class="l">Diagnósticos de ingreso pendientes</div><div class="n">${diag}</div></div>
-    <div class="card kpi"><div class="l">Solicitudes de cambio pendientes</div><div class="n" style="color:var(--blue)">${pend}</div></div>
+    <div class="card kpi"><div class="l">En prácticas o servicio social</div><div class="n" style="color:var(--blue)">${practicas}</div></div>
   </div>
   <div class="card filters">
     <label class="fld wide" for="fq">Buscar<input class="in" id="fq" type="search" placeholder="Nombre o matrícula" value="${esc(S.q)}" data-f="q"></label>
     <label class="fld" for="fc">Carrera<select class="in" id="fc" data-f="fc"><option value="">Todas</option>${carreras.map(c=>`<option ${S.fc===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="fld" for="fm">Momento<select class="in" id="fm" data-f="fm"><option value="">Todos</option>${[1,2,3].map(i=>`<option value="${i}" ${S.fm===String(i)?'selected':''}>${MOMENTOS[i]}</option>`).join('')}</select></label>
-    <label class="fld" for="fa">Alerta<select class="in" id="fa" data-f="fa"><option value="">Cualquiera</option>${[['riesgo','Materias en riesgo'],['diag','Diagnósticos pendientes'],['salud','Salud'],['eco','Apoyo económico'],['sol','Solicitud de cambio']].map(([k,l])=>`<option value="${k}" ${S.fa===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="fld" for="fa">Alerta<select class="in" id="fa" data-f="fa"><option value="">Cualquiera</option>${[['riesgo','Materias en riesgo'],['diag','Diagnósticos pendientes'],['salud','Salud'],['eco','Apoyo económico']].map(([k,l])=>`<option value="${k}" ${S.fa===k?'selected':''}>${l}</option>`).join('')}</select></label>
   </div>
   <div class="card tbl-box" id="tabla"></div>
   <p class="note">MVP de demostración con datos ficticios. Los cambios se guardan solo en este navegador. <button type="button" class="btn link" style="min-height:0;font-size:12px" data-act="reset">Restablecer datos de ejemplo</button></p>`;
@@ -344,47 +330,13 @@ function cabecera(a,extra){
 }
 function vistaExpediente(){
   const a=S.alumnos.find(x=>x.id===S.sel);
-  const pend=S.sol.filter(s=>s.alumnoId===a.id&&s.estado==='pendiente').length;
   const tabs=[['personal','Información personal'],['ingreso','Ingreso'],['academico','Desarrollo académico']];
   const body=S.tab==='ingreso'?secIngreso(a):S.tab==='academico'?secAcademico(a,false):secPersonal(a,false);
   return `<div><button type="button" class="btn link" data-act="nav" data-v="lista">← Alumnos</button></div>
-  ${cabecera(a,`<div style="display:flex;gap:10px;flex-wrap:wrap">${pend?`<button type="button" class="btn" data-act="nav" data-v="sol">Solicitudes de cambio (${pend})</button>`:''}${editBtn('general','Editar datos generales')}<button type="button" class="btn danger" data-act="borrar">Eliminar</button></div>`)}
+  ${cabecera(a,`<div style="display:flex;gap:10px;flex-wrap:wrap">${editBtn('general','Editar datos generales')}<button type="button" class="btn danger" data-act="borrar">Eliminar</button></div>`)}
   ${pasos(a)}
   <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="grid2">${body}</div>`;
-}
-
-function vistaAlumno(){
-  const a=S.alumnos.find(x=>x.id===S.sel);
-  if(!a){S.role='dir';S.view='lista';setTimeout(render);return ''}
-  const r=resumen(a),i=a.ingreso||{};
-  const mias=S.sol.filter(s=>s.alumnoId===a.id).sort((x,y)=>String(y.fecha).localeCompare(String(x.fecha)));
-  return `<div><h1>Hola, ${esc(String(a.nombre).split(' ')[0])}</h1><p class="sub">${esc(a.matricula)} · ${esc(a.carrera)} · ${esc(a.semestre)}° semestre</p></div>
-  <div class="banner"><span>Tu expediente es de solo consulta. Si un dato es incorrecto, envía una solicitud y tu coordinación hará el cambio.</span><button type="button" class="btn navy" data-act="solicitar">Solicitar corrección</button></div>
-  ${pasos(a)}
-  <div class="grid2">
-    ${secPersonal(a,true)}
-    <section class="card"><h2 style="margin-bottom:12px">Mi avance académico</h2>
-      <div class="kv"><span>Promedio</span><span>${fmt(r.promedio)}</span></div>
-      <div class="kv"><span>Materias aprobadas</span><span>${r.aprob}</span></div>
-      <div class="kv"><span>Materias en riesgo</span><span>${r.riesgo?`<span class="chip c-amber">${r.riesgo}</span>`:'0'}</span></div></section>
-    <section class="card"><h2 style="margin-bottom:12px">Mis diagnósticos de ingreso</h2>
-      <div class="kv"><span>Nivel de inglés</span><span>${val(getPath(i,'ingles.nivel'))}</span></div>
-      <div class="kv"><span>Habilidades digitales</span><span>${val(getPath(i,'digitales.nivel'))}</span></div>
-      <div class="kv"><span>PDT Thurstone</span><span>${PDT.every(([k])=>{const v=getPath(i,'pdt.'+k);return v&&v!=='Pendiente'})?'Aplicado':'Pendiente'}</span></div></section>
-    <section class="card"><h2 style="margin-bottom:12px">Mis solicitudes</h2>
-      ${mias.length?mias.map(s=>`<div class="list-item"><div><b>${esc(s.campo)}</b><div class="note">${esc(s.detalle)}</div></div>${s.estado==='pendiente'?'<span class="chip c-amber">Pendiente</span>':'<span class="chip c-green">Atendida</span>'}</div>`).join(''):'<p class="muted" style="margin:0">No has enviado solicitudes.</p>'}</section>
-  </div>
-  <p class="note">La información de salud, económica y familiar solo la ve tu coordinación.</p>`;
-}
-
-function vistaSolicitudes(){
-  const ls=[...S.sol].sort((x,y)=>(x.estado===y.estado?String(y.fecha).localeCompare(String(x.fecha)):(x.estado==='pendiente'?-1:1)));
-  const nombre=id=>{const a=S.alumnos.find(x=>x.id===id);return a?a.nombre:'Alumno eliminado'};
-  return `<div><h1>Solicitudes de cambio</h1><p class="sub">Correcciones que piden los alumnos a su expediente.</p></div>
-  <section class="card tbl-box">${ls.length?`<table><thead><tr><th>Alumno</th><th>Dato</th><th>Corrección solicitada</th><th>Fecha</th><th>Estado</th><th><span class="muted" style="text-transform:none">Acciones</span></th></tr></thead><tbody>${
-    ls.map(s=>`<tr><td><button type="button" class="name" data-act="abrir" data-id="${esc(s.alumnoId)}">${esc(nombre(s.alumnoId))}</button></td><td>${esc(s.campo)}</td><td style="max-width:340px;white-space:normal">${esc(s.detalle)}</td><td>${esc(String(s.fecha||'').slice(0,10))}</td><td>${s.estado==='pendiente'?'<span class="chip c-amber">Pendiente</span>':'<span class="chip c-green">Atendida</span>'}</td><td>${s.estado==='pendiente'?`<button type="button" class="btn sm navy" data-act="atender" data-id="${esc(s.id)}">Marcar atendida</button>`:''}</td></tr>`).join('')
-  }</tbody></table>`:'<div class="empty"><b>Sin solicitudes</b>Cuando un alumno pida una corrección aparecerá aquí.</div>'}</section>`;
 }
 
 /* ---------- Formularios ---------- */
@@ -401,9 +353,7 @@ const FORMS={
   pp:{t:'Prácticas profesionales',f:[['pp.horas','Horas acumuladas','number'],['pp.requeridas','Horas requeridas','number']]},
   ss:{t:'Servicio social',f:[['ss.horas','Horas acumuladas','number'],['ss.requeridas','Horas requeridas','number']]},
   familiar:{t:'Agregar familiar',f:[['nombre','Nombre','text',1],['relacion','Parentesco','select',1,['Madre','Padre','Hermano(a)','Tutor(a)','Otro']],['telefono','Teléfono','tel']]},
-  materia:{t:'Materia',f:[['nombre','Materia','text',1],['p1','1er parcial (0–10)','number'],['p2','2do parcial (0–10)','number']]},
-  solicitud:{t:'Solicitar corrección',f:[['campo','¿Qué dato?','select',1,['Contacto','Parentesco','Datos generales','Calificaciones','Diagnósticos','Otro']],['detalle','¿Cuál es el dato correcto?','textarea',1]]}
-};
+  materia:{t:'Materia',f:[['nombre','Materia','text',1],['p1','1er parcial (0–10)','number'],['p2','2do parcial (0–10)','number']]}};
 let modalSave=null;
 function openForm(key,values,onSave,titleOverride){
   const F=FORMS[key];
@@ -461,17 +411,14 @@ document.addEventListener('click',async e=>{
   if(act==='borrar'){
     if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Confirmar eliminación';b.classList.add('navy');setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Eliminar';b.classList.remove('navy')}},4000);return}
     const id=S.sel;S.view='lista';S.sel=null;await S.db.doc('alumnos/'+id).delete();toast('Alumno eliminado');return}
-  if(act==='solicitar'){openForm('solicitud',{},async v=>{await S.db.collection('solicitudes').add({alumnoId:S.sel,campo:v.campo,detalle:v.detalle,estado:'pendiente',fecha:new Date().toISOString()});toast('Solicitud enviada a tu coordinación')});return}
   if(act==='reset'){
     if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Confirmar: se pierden tus cambios';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Restablecer datos de ejemplo'}},4000);return}
     S.db.reset();S.role='dir';S.view='lista';S.sel=null;render();toast('Datos de ejemplo restablecidos');return}
-  if(act==='atender'){await S.db.doc('solicitudes/'+b.dataset.id).update({estado:'atendida',atendida:new Date().toISOString()});toast('Solicitud marcada como atendida');return}
 });
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f==='q'){S.q=e.target.value;renderTabla()}});
 document.addEventListener('change',e=>{
   const f=e.target.dataset&&e.target.dataset.f;
   if(f&&f!=='q'){S[f]=e.target.value;renderTabla();return}
-  if(e.target.id==='roleSel'){const v=e.target.value;if(v==='dir'){S.role='dir';S.view='lista'}else{S.role='al';S.sel=v.slice(3)}render();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalSave)closeForm()});
 
